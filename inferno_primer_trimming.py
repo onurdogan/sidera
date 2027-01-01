@@ -87,8 +87,25 @@ def _(mo):
 def select_fastq_files_for_trimming(Path, input_path, mo):
     # 🔍 Detect FASTQ files in selected input folder
 
-    TRIMMING_INPUT_DIR = Path(
-        input_path.value
+    # Wait here until an existing folder is entered. The cells that need the
+    # folder do not run before that.
+
+    _input_text = input_path.value.strip()
+
+    mo.stop(
+        not _input_text,
+        mo.md("Enter your FASTQ input folder above to continue.")
+    )
+
+
+    TRIMMING_INPUT_DIR = Path(_input_text).expanduser().absolute()
+
+    mo.stop(
+        not TRIMMING_INPUT_DIR.is_dir(),
+        mo.md(
+            f"Folder not found: `{TRIMMING_INPUT_DIR}`. "
+            "Check the path and enter it again."
+        )
     )
 
 
@@ -110,17 +127,6 @@ def select_fastq_files_for_trimming(Path, input_path, mo):
     ]
 
 
-    # Select all / deselect all buttons
-
-    select_all_button = mo.ui.button(
-        label="Select all"
-    )
-
-    deselect_all_button = mo.ui.button(
-        label="Deselect all"
-    )
-
-
     # Multiselect FASTQ files
 
     fastq_selector = mo.ui.multiselect(
@@ -129,13 +135,7 @@ def select_fastq_files_for_trimming(Path, input_path, mo):
     )
 
 
-    mo.vstack(
-        [
-            select_all_button,
-            deselect_all_button,
-            fastq_selector
-        ]
-    )
+    fastq_selector
     return TRIMMING_INPUT_DIR, fastq_selector
 
 
@@ -152,12 +152,6 @@ def define_primer_trimming_paths(TRIMMING_INPUT_DIR, mo):
     PRIMER_TRIMMING_DIR = (
         INFERNO_DIR
         / "canto_04_primer_trimming"
-    )
-
-
-    PRIMER_TRIMMING_DIR.mkdir(
-        parents=True,
-        exist_ok=True
     )
 
 
@@ -476,18 +470,12 @@ def _(trimmed_paths):
 
 @app.cell
 def _(PRIMER_TRIMMING_DIR):
-    # 📂 Create log directory for cutadapt reports
+    # 📂 Log directory for cutadapt reports (created when trimming runs)
 
     CUTADAPT_LOG_DIR = (
         PRIMER_TRIMMING_DIR
         / "logs"
     )
-
-    CUTADAPT_LOG_DIR.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
 
     CUTADAPT_LOG_DIR
     return (CUTADAPT_LOG_DIR,)
@@ -574,6 +562,14 @@ def run_cutadapt_primer_trimming(
             "Nothing was run. Two selected files would get the same output "
             "name. Select only one of them."
         )
+    )
+
+
+    # Create the output and log folders only now that trimming really starts
+
+    CUTADAPT_LOG_DIR.mkdir(
+        parents=True,
+        exist_ok=True
     )
 
 
